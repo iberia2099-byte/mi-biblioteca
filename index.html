@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Mi Biblioteca</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9cfbf">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#d9cfbf;font:16px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f1b16}
+#stage{position:fixed;background:url("bg.jpg") 0 0/100% 100% no-repeat}
+.zb{all:unset;box-sizing:border-box;position:absolute;border-radius:18px;cursor:pointer;border:1px solid transparent;transition:box-shadow .2s,background .2s,border-color .2s}
+.zb:hover,.zb:active,.zb:focus-visible{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.5);box-shadow:0 0 22px rgba(255,255,255,.45),inset 0 0 18px rgba(255,255,255,.22)}
+.zb.hit{border-color:rgba(255,209,102,.85);box-shadow:0 0 16px rgba(255,209,102,.6)}
+.glass{background:rgba(255,255,255,.22);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.65);box-shadow:0 2px 12px rgba(0,0,0,.12)}
+#top{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;align-items:center;gap:2px;border-radius:22px;padding:1px 4px 1px 12px;z-index:5;max-width:560px;margin:0 auto}
+#top input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15px;color:#1f1b16;padding:5px 4px}
+#top input::placeholder{color:#4a443c}#top input:focus{outline:none}
+#top button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px}
+#fab{all:unset;position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:300;cursor:pointer;z-index:6;background:rgba(255,255,255,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);box-shadow:0 3px 12px rgba(0,0,0,.18)}
+body.open #fab{display:none}
+#back{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:7}body.open #back{pointer-events:auto}
+#sheet{--tx:#1f1b16;--mut:#4a443c;--bd:rgba(255,255,255,.65);--ac:#b5651d;position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;height:44%;background:rgba(255,255,255,.4);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-radius:26px 26px 0 0;border-top:1px solid rgba(255,255,255,.75);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:8;display:flex;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,.15)}
+#sheet.tall{height:78%;background:rgba(255,255,255,.7)}
+body.open #sheet{transform:none}
+#sh{padding:8px 16px 6px;touch-action:none;cursor:grab}
+#sh .h{width:42px;height:5px;border-radius:3px;background:rgba(0,0,0,.2);margin:0 auto 8px}
+#sh h2{margin:0;font-size:19px;display:flex;justify-content:space-between;align-items:center}
+#sb{flex:1;overflow:auto;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.it{display:flex;gap:10px;align-items:flex-start;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5);border-radius:16px;padding:10px;margin-bottom:8px}
+.it .ico{font-size:22px;flex:none}.it .bd{flex:1;min-width:0;cursor:pointer}.it b{display:block;word-break:break-word}.it small{color:var(--mut);display:block;word-break:break-all}
+.ac{display:flex;flex-direction:column;gap:5px;flex:none}
+.mini{all:unset;cursor:pointer;font-size:12.5px;padding:5px 11px;border-radius:12px;background:var(--ac);color:#fff;text-align:center}
+.mini.s{background:rgba(255,255,255,.5);color:#1f1b16;border:1px solid rgba(0,0,0,.12)}
+.f{width:100%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.65);color:#1f1b16;border-radius:12px;padding:10px 12px;font:inherit;margin-bottom:8px}
+textarea.f{min-height:90px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.r{display:flex;gap:8px;align-items:center;margin:6px 0}
+.mut{color:var(--mut);font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:#222;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+</style></head><body>
+<div id="stage"></div>
+<div id="top" class="glass"><span>🔍</span><input id="q" type="text" placeholder="Buscar en tu biblioteca…" autocomplete="off"><button id="ai" title="Preguntar a la IA">✨</button><button id="cfgb" title="Ajustes">⚙️</button><button id="clr" hidden>✕</button></div>
+<button id="fab" aria-label="Añadir">+</button>
+<div id="back"></div>
+<div id="sheet"><div id="sh"><div class="h"></div><h2><span id="st"></span><button class="mini s" id="x">Cerrar</button></h2></div><div id="sb"></div></div>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const C={video:['🎬','Vídeos',6,10,32,14],text:['📝','Textos',3,38,35,34],music:['🎵','Música',62,47,36,18],web:['🌐','Webs',40,68,22,15]};
+let items=[],cfg={smart:false,key:'',model:'gemini-2.5-flash',ocr:true},view=null,built=null,q='',res=null,hitIds=null,aiMsg='',pend=null,blobUrl=null;
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('bib_cfg')||'{}'))}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem('bib_cfg',JSON.stringify(cfg))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const isUrl=s=>/^https?:\/\/\S+$/i.test(s.trim());
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const hsh=s=>{let x=0;for(let k=0;k<s.length;k++)x=(x*31+s.charCodeAt(k))>>>0;return x};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+const isY=u=>/youtu\.?be|vimeo|twitch|tiktok|dailymotion/i.test(u),isM=u=>/spotify|soundcloud|music\.youtube|bandcamp|deezer|\.mp3(\?|$)/i.test(u);
+const cat=i=>{if(i.cat&&C[i.cat])return i.cat;if(i.type==='file'){const m=i.mime||'';return m.startsWith('video')?'video':m.startsWith('audio')?'music':'text'}
+  if(i.url)return isM(i.url)?'music':isY(i.url)?'video':'web';return'text'};
+// ---- almacenamiento (IndexedDB)
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open('bib',1);r.onupgradeneeded=()=>{r.result.createObjectStore('items',{keyPath:'id'});r.result.createObjectStore('files')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=async(s,m,f)=>{const d=await dbp;return new Promise((res,rej)=>{const t=d.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
+const putI=it=>tx('items','readwrite',s=>s.put(it)),putF=(id,b)=>tx('files','readwrite',s=>s.put(b,id)),getF=id=>tx('files','readonly',s=>s.get(id));
+const delI=id=>Promise.all([tx('items','readwrite',s=>s.delete(id)),tx('files','readwrite',s=>s.delete(id))]);
+const saveItem=async it=>{const k=items.findIndex(x=>x.id===it.id);if(k>=0)items[k]=it;else items.push(it);await putI(it);render()};
+// ---- utilidades de lectura
+const loadS=src=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+async function pdfText(f){await loadS('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const d=await P.getDocument({data:await f.arrayBuffer()}).promise;let o='';for(let i=1;i<=Math.min(d.numPages,30)&&o.length<30000;i++){const c=await(await d.getPage(i)).getTextContent();o+=c.items.map(x=>x.str).join(' ')+'\n'}return o}
+async function ocr(f){await loadS('https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js');return(await Tesseract.recognize(f,'spa+eng')).data.text}
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+async function meta(u){let v=u;const m=u.match(/youtube\.com\/shorts\/([\w-]{6,})/);if(m)v='https://www.youtube.com/watch?v='+m[1];
+  for(const ep of['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){if(ep.includes('youtube')&&!/youtu\.?be/.test(v))continue;
+    try{const r=await fetch(ep+encodeURIComponent(v));if(!r.ok)continue;const j=await r.json();if(j.title)return{title:j.title,author:j.author_name||''}}catch(e){}}return null}
+async function gem(parts,json){if(!cfg.key)throw new Error('Sin clave');
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model)+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],...(json?{generationConfig:{responseMimeType:'application/json'}}:{})})});
+  if(!r.ok)throw new Error('Gemini '+r.status);const j=await r.json();return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}
+// ---- IA en el móvil (opcional)
+let emb=null,embP=null,idx=false;
+const getEmb=()=>embP||(embP=(async()=>{const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');env.allowLocalModels=false;emb=await pipeline('feature-extraction','Xenova/multilingual-e5-small');return emb})());
+const vec=async t=>{const e=await getEmb(),o=await e(t,{pooling:'mean',normalize:true});return Array.from(o.data,x=>+x.toFixed(4))};
+const itxt=i=>[i.title,i.note,i.url,(i.tags||[]).join(' '),(i.content||'').slice(0,600)].join('. ');
+async function indexAll(){if(!cfg.smart||idx)return;idx=true;try{const todo=items.filter(i=>i.vh!==hsh(itxt(i)));let n=0;
+  for(const i of todo){toast('Indexando '+(++n)+'/'+todo.length+' (la primera vez descarga el modelo)');i.vec=await vec('passage: '+itxt(i));i.vh=hsh(itxt(i));await putI(i)}
+  if(todo.length)toast('Búsqueda inteligente lista')}catch(e){toast('No se pudo cargar la IA del móvil')}idx=false}
+async function find(s){const w=norm(s).split(/\s+/).filter(x=>x.length>1);let qv=null;if(cfg.smart&&emb){try{qv=await vec('query: '+s)}catch(e){}}
+  return items.map(i=>{const h=norm(itxt(i)+' '+(i.content||'')),t=norm(i.title);let sc=w.filter(x=>h.includes(x)).length+w.filter(x=>t.includes(x)).length*.5;
+    if(qv&&i.vec){let d=0;for(let k=0;k<qv.length;k++)d+=qv[k]*i.vec[k];sc+=Math.max(0,d-.8)*12}return[i,sc]}).filter(x=>x[1]>.3).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+// ---- enriquecer en segundo plano
+async function enrich(it,file){try{
+  if(it.type==='link'&&!it.title){const m=await meta(it.url);it.title=m?m.title:it.url.replace(/^https?:\/\/(www\.)?/,'').split(/[/?]/)[0];if(m&&m.author&&!it.note)it.note='de '+m.author;await saveItem(it)}
+  if(file){let t='';const ty=file.type||'';
+    if(ty==='application/pdf')t=await pdfText(file);else if(ty.startsWith('text/')||/\.(txt|md|csv|json)$/i.test(file.name))t=(await file.text()).slice(0,30000);else if(ty.startsWith('image/')&&cfg.ocr)t=await ocr(file);
+    if(cfg.key&&file.size<15e6&&/^(image|video|application\/pdf)/.test(ty)){try{const d=await gem([{inline_data:{mime_type:ty,data:await b64(file)}},{text:'Describe en español, en 2-3 frases, de qué trata este archivo. Incluye nombres y temas clave.'}]);t=(d+' '+t).trim()}catch(e){}}
+    if(t.trim()){it.content=t.slice(0,30000);await saveItem(it)}}
+  indexAll()}catch(e){}}
+// ---- interfaz
+function fit(){const vw=innerWidth,vh=innerHeight,s=Math.max(vw/768,vh/1376),st=$('stage');st.style.width=768*s+'px';st.style.height=1376*s+'px';st.style.left=(vw-768*s)/2+'px';st.style.top=(vh-1376*s)/2+'px'}
+addEventListener('resize',fit);
+const link=i=>i.url;
+function list(l){return l.length?l.map(i=>{const c=C[cat(i)],sub=i.url?i.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60):(i.type==='file'?(i.fname||'')+(i.hasFile?'':' (archivo no guardado)'):(i.note||'').slice(0,140));
+  return `<div class="it"><div class="ico">${c[0]}</div><div class="bd"><b>${esc(i.title||sub||'Sin título')}</b>${i.title&&sub?`<small class="pv">${esc(sub)}${(i.note||'').length>140&&!i.url&&i.type!=='file'?'… <u>ver todo</u>':''}</small>`:''}${!i.url&&i.type!=='file'&&(i.note||'').length>140?`<small class="fl" hidden style="white-space:pre-wrap;word-break:normal">${esc(i.note)}</small>`:''}${i.type==='link'&&i.note?`<small>${esc(i.note)}</small>`:''}${(i.tags||[]).length?`<small>${i.tags.map(g=>'#'+esc(g)).join(' ')}</small>`:''}</div><div class="ac">${i.url?`<a class="mini" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Abrir</a>`:''}${i.hasFile?`<button class="mini op" data-id="${esc(i.id)}">Abrir</button>`:''}<button class="mini s cp" data-id="${esc(i.id)}">Copiar</button><button class="mini s dl" data-id="${esc(i.id)}">Borrar</button></div></div>`}).join(''):'<p class="mut">Nada por aquí todavía. Toca + o comparte algo desde otra app.</p>'}
+function render(){
+  document.querySelectorAll('.zb').forEach(n=>n.remove());
+  const hs=hitIds?new Set(hitIds.map(i=>i.id)):null;
+  $('stage').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,c])=>`<button class="zb ${hs&&items.some(i=>cat(i)===k&&hs.has(i.id))?'hit':''}" data-k="${k}" aria-label="${c[1]}" style="left:${c[2]}%;top:${c[3]}%;width:${c[4]}%;height:${c[5]}%"></button>`).join(''));
+  document.querySelectorAll('.zb').forEach(b=>b.onclick=()=>{view=b.dataset.k;render()});
+  $('clr').hidden=!q;document.body.classList.toggle('open',!!view);$('sheet').classList.toggle('tall',view==='add'||view==='cfg');
+  if(!view){built=null;return}
+  if(view==='add'||view==='cfg'){if(built!==view){built=view;view==='add'?buildAdd():buildCfg()}return}
+  built=null;const sb=$('sb');let l,t;
+  if(view==='search'){l=res||[];t='Resultados ('+l.length+')'}else{l=items.filter(i=>cat(i)===view).sort((a,b)=>b.created-a.created);t=C[view][0]+' '+C[view][1]+' ('+l.length+')'}
+  $('st').textContent=t;sb.innerHTML=(view==='search'&&aiMsg?`<p class="mut">✨ ${esc(aiMsg)}</p>`:'')+list(l);
+  sb.querySelectorAll('.bd').forEach(b=>b.onclick=()=>{const f=b.querySelector('.fl');if(!f)return;const p=b.querySelector('.pv');f.hidden=!f.hidden;if(p)p.hidden=!f.hidden});
+  sb.querySelectorAll('.cp').forEach(b=>b.onclick=async()=>{const i=items.find(x=>x.id===b.dataset.id),s=i.note||i.url||i.title||'';try{await navigator.clipboard.writeText(s)}catch(e){}toast('Copiado')});
+  sb.querySelectorAll('.dl').forEach(b=>b.onclick=async()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro?';b.style.background='#c0392b';b.style.color='#fff';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Borrar';b.style.background='';b.style.color=''}},3000);return}try{await delI(b.dataset.id);items=items.filter(x=>x.id!==b.dataset.id);if(res)res=res.filter(x=>x.id!==b.dataset.id);render();toast('Borrado')}catch(e){toast('No se pudo borrar')}});
+  sb.querySelectorAll('.op').forEach(b=>b.onclick=async()=>{const f=await getF(b.dataset.id);if(!f){toast('El archivo ya no está guardado');return}if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(f);window.open(blobUrl,'_blank')});
+}
+function buildAdd(){$('st').textContent='Añadir a la biblioteca';const fl=pend?pend.files:[];
+  $('sb').innerHTML=`<textarea class="f" id="ft" placeholder="Pega un enlace o escribe un texto…"></textarea><input class="f" id="ftit" placeholder="Título (opcional)"><input class="f" id="ftag" placeholder="Etiquetas separadas por comas (opcional)"><select class="f" id="fcat"><option value="">Categoría automática</option>${Object.entries(C).map(([k,c])=>`<option value="${k}">${c[0]} ${c[1]}</option>`).join('')}</select>
+  <div class="row"><label class="mini s">📎 Adjuntar archivo<input type="file" id="fa" multiple hidden></label><span class="mut" id="fl"></span></div>
+  <label class="r" id="kp" hidden><input type="checkbox" id="fk" checked> Guardar también el archivo en este móvil</label>
+  <div class="row"><button class="mini" id="fsv" style="padding:10px 22px;font-size:15px">Guardar</button><span class="mut" id="fmsg"></span></div>`;
+  if(pend){$('ft').value=pend.text||'';$('ftit').value=pend.title||''}
+  const upd=()=>{const f=pend?pend.files:[];$('fl').textContent=f.length?f.map(x=>x.name).join(', ').slice(0,80):'';$('kp').hidden=!f.length;if(f.some(x=>x.size>1e8))$('fk').checked=false};upd();
+  $('fa').onchange=e=>{pend=pend||{files:[]};pend.files=pend.files.concat([...e.target.files]);upd()};
+  $('fsv').onclick=async()=>{const t=$('ft').value.trim(),ti=$('ftit').value.trim(),files=pend?pend.files:[];if(!t&&!files.length&&!ti)return;
+    const tags=$('ftag').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),base={created:Date.now(),tags,cat:$('fcat').value};
+    if(isUrl(t)&&items.some(i=>i.url===t))toast('Ese enlace ya estaba guardado; lo añado otra vez');
+    $('fsv').disabled=true;let used=false;
+    try{if(t){const it=isUrl(t)?{...base,id:gid(),type:'link',url:t,note:'',title:ti}:{...base,id:gid(),type:'idea',url:'',note:t,title:ti};used=!!ti;await saveItem(it);enrich(it)}
+      for(const f of files){const id=gid(),keep=$('fk').checked,it={...base,id,type:'file',title:(!used&&ti)?ti:f.name,fname:f.name,mime:f.type,size:f.size,hasFile:keep,url:'',note:''};used=true;
+        if(keep)await putF(id,f);await saveItem(it);enrich(it,f)}
+      pend=null;built=null;buildAdd();$('fmsg').textContent='Guardado ✓'}catch(e){$('fmsg').textContent='Error: '+(e.message||'no se pudo guardar')}
+    $('fsv').disabled=false}}
+function buildCfg(){$('st').textContent='Ajustes';
+  $('sb').innerHTML=`<label class="r"><input type="checkbox" id="c1" ${cfg.smart?'checked':''}> Búsqueda inteligente en el móvil</label><p class="mut">Entiende el significado de lo que buscas. Descarga un modelo una sola vez (más de 100 MB) y después funciona sin internet.</p>
+  <label class="r"><input type="checkbox" id="c2" ${cfg.ocr?'checked':''}> Leer el texto de las imágenes (OCR)</label>
+  <p class="mut"><b>IA externa (opcional): Gemini.</b> Describe imágenes, PDF y vídeos pequeños y activa ✨. Lo que describa se envía a Google.</p>
+  <input class="f" id="ck" type="password" placeholder="Clave de Gemini (se guarda solo en este móvil)" value="${esc(cfg.key)}"><input class="f" id="cm" value="${esc(cfg.model)}" placeholder="Modelo">
+  <div class="row"><button class="mini" id="ex">Exportar JSON</button><label class="mini s">Importar JSON<input type="file" id="imp" accept=".json,application/json" hidden></label></div><p class="mut">La copia incluye títulos, enlaces, notas y textos leídos, pero no los archivos guardados.</p>`;
+  $('c1').onchange=e=>{cfg.smart=e.target.checked;saveCfg();if(cfg.smart)indexAll()};$('c2').onchange=e=>{cfg.ocr=e.target.checked;saveCfg()};
+  $('ck').onchange=e=>{cfg.key=e.target.value.trim();saveCfg()};$('cm').onchange=e=>{cfg.model=e.target.value.trim()||'gemini-2.5-flash';saveCfg()};
+  $('ex').onclick=()=>{const d=items.map(({vec,vh,...r})=>({...r,hasFile:false}));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='mi-biblioteca.json';a.click()};
+  $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let a=JSON.parse(await f.text());if(!Array.isArray(a))a=a.items;if(!Array.isArray(a))throw 0;
+    let n=0;for(const x of a){if(!x||typeof x!=='object')continue;await saveItem({...x,id:x.id||gid(),created:x.created||Date.now(),hasFile:false});n++}toast(n+' elementos importados');indexAll()}catch(err){toast('Archivo no válido')}e.target.value=''}}
+const closeS=()=>{view=null;render()};
+$('x').onclick=closeS;$('back').onclick=closeS;$('fab').onclick=()=>{view='add';render()};$('cfgb').onclick=()=>{view='cfg';render()};
+let dbn;$('q').oninput=e=>{q=e.target.value;aiMsg='';clearTimeout(dbn);if(!q.trim()){hitIds=null;res=null;view=null;render();return}
+  dbn=setTimeout(async()=>{const r=await find(q);if($('q').value!==q)return;res=r;hitIds=r;view='search';render()},200)};
+$('clr').onclick=()=>{q='';$('q').value='';hitIds=null;res=null;view=null;render()};
+$('ai').onclick=async()=>{const s=q.trim();if(!s){toast('Escribe qué buscas');return}if(!cfg.key){toast('Añade tu clave de Gemini en ⚙️ para usar ✨');return}if(!items.length){toast('Todavía no has guardado nada');return}toast('Preguntando…');
+  try{const t=await gem([{text:'Eres el buscador de la biblioteca personal del usuario. Elementos (JSON):\n'+JSON.stringify(items.map(i=>({id:i.id,titulo:i.title,enlace:i.url,nota:(i.note||'').slice(0,200),etiquetas:(i.tags||[]).join(', '),contenido:(i.content||'').slice(0,300)})))+'\n\nPregunta: '+s+'\n\nResponde SOLO con JSON {"ids":[ids relevantes, mejor primero],"respuesta":"frase breve en español"}. Solo ids existentes.'}],true);
+    const j=JSON.parse(t);res=(j.ids||[]).map(id=>items.find(i=>i.id===id)).filter(Boolean);hitIds=res;aiMsg=j.respuesta||'';view='search';render()}catch(e){toast('La IA no responde ahora; uso la búsqueda normal')}};
+(()=>{let y0=null;const h=$('sh');h.onpointerdown=e=>{y0=e.clientY;h.setPointerCapture(e.pointerId)};
+  h.onpointermove=e=>{if(y0!==null&&e.clientY-y0>0)$('sheet').style.transform='translateY('+(e.clientY-y0)+'px)'};
+  h.onpointerup=e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;$('sheet').style.transform='';if(d>80)closeS()};h.onpointercancel=()=>{y0=null;$('sheet').style.transform=''}})();
+async function readShare(){try{const c=await caches.open('share'),m=await c.match('meta');if(!m)return null;const mt=await m.json(),files=[];
+  for(const f of mt.files){const r=await c.match(f.key);if(r)files.push(new File([await r.blob()],f.name,{type:f.type}))}
+  for(const k of await c.keys())await c.delete(k);
+  let text=mt.url||'';if(!text){const u=(mt.text||'').match(/https?:\/\/\S+/);text=u?u[0]:(mt.text||'')}
+  return{title:mt.title,text,files}}catch(e){return null}}
+(async()=>{
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  fit();render();
+  try{items=await tx('items','readonly',s=>s.getAll())||[]}catch(e){items=[]}
+  if(new URLSearchParams(location.search).has('share')){history.replaceState(null,'',location.pathname);const p=await readShare();if(p){pend=p;view='add'}}
+  render();if(cfg.smart)indexAll();
+})();
+</script></body></html>

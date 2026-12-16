@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "Mi Biblioteca",
+  "short_name": "Biblioteca",
+  "description": "Guarda y encuentra enlaces, vídeos, textos y música.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#d9cfbf",
+  "theme_color": "#d9cfbf",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "share_target": {
+    "action": "./share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{"name": "files", "accept": ["image/*", "video/*", "audio/*", "application/pdf", "text/*"]}]
+    }
+  }
+}
