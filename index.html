@@ -26,7 +26,7 @@ body.open #sheet{transform:none}
 #sh h2{margin:0;font-size:19px;display:flex;justify-content:space-between;align-items:center}
 #sb{flex:1;overflow:auto;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 20px)}
 .it{display:flex;gap:10px;align-items:flex-start;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5);border-radius:16px;padding:10px;margin-bottom:8px}
-.it .ico{font-size:22px;flex:none}.it .bd{flex:1;min-width:0;cursor:pointer}.it b{display:block;word-break:break-word}.it small{color:var(--mut);display:block;word-break:break-all}
+.it .ico{font-size:22px;flex:none}.it .th{flex:none;width:64px;height:64px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.45);display:grid;place-items:center;font-size:24px}.it .th img{width:100%;height:100%;object-fit:cover;display:block}.it .bd{flex:1;min-width:0;cursor:pointer}.it b{display:block;word-break:break-word}.it small{color:var(--mut);display:block;word-break:break-all}
 .ac{display:flex;flex-direction:column;gap:5px;flex:none}
 .mini{all:unset;cursor:pointer;font-size:12.5px;padding:5px 11px;border-radius:12px;background:var(--ac);color:#fff;text-align:center}
 .mini.s{background:rgba(255,255,255,.5);color:#1f1b16;border:1px solid rgba(0,0,0,.12)}
@@ -46,7 +46,7 @@ textarea.f{min-height:90px;resize:vertical}
 <script>
 const $=id=>document.getElementById(id);
 const C={video:['🎬','Vídeos',6,10,32,14],text:['📝','Textos',3,38,35,34],music:['🎵','Música',62,47,36,18],web:['🌐','Webs',40,68,22,15]};
-let items=[],cfg={smart:false,key:'',model:'gemini-2.5-flash',ocr:true},view=null,built=null,q='',res=null,hitIds=null,aiMsg='',pend=null,blobUrl=null;
+let items=[],editId=null;const thumbUrls={};let cfg={smart:false,key:'',model:'gemini-2.5-flash',ocr:true},view=null,built=null,q='',res=null,hitIds=null,aiMsg='',pend=null,blobUrl=null;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bib_cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('bib_cfg',JSON.stringify(cfg))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -99,21 +99,27 @@ async function enrich(it,file){try{
 function fit(){const vw=innerWidth,vh=innerHeight,s=Math.max(vw/768,vh/1376),st=$('stage');st.style.width=768*s+'px';st.style.height=1376*s+'px';st.style.left=(vw-768*s)/2+'px';st.style.top=(vh-1376*s)/2+'px'}
 addEventListener('resize',fit);
 const link=i=>i.url;
+const ytId=u=>{const m=String(u||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);return m?m[1]:null};
+function thumb(i){const c=C[cat(i)];const y=ytId(i.url);if(y)return `<div class="th"><img loading="lazy" src="https://i.ytimg.com/vi/${y}/hqdefault.jpg" alt="" onerror="this.remove()"></div>`;
+  if(i.type==='file'&&(i.mime||'').startsWith('image/')&&i.hasFile)return `<div class="th" data-thumb="${esc(i.id)}">${c[0]}</div>`;
+  if(i.url){try{const d=new URL(i.url).hostname;return `<div class="th"><img loading="lazy" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=128" alt="" style="object-fit:contain;padding:14px" onerror="this.remove()"></div>`}catch(e){}}
+  return `<div class="th">${c[0]}</div>`}
+async function loadThumbs(){for(const el of document.querySelectorAll('[data-thumb]')){const id=el.dataset.thumb;try{if(!thumbUrls[id]){const f=await getF(id);if(!f)continue;thumbUrls[id]=URL.createObjectURL(f)}el.innerHTML=`<img src="${thumbUrls[id]}" alt="">`}catch(e){}}}
 function list(l){return l.length?l.map(i=>{const c=C[cat(i)],sub=i.url?i.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60):(i.type==='file'?(i.fname||'')+(i.hasFile?'':' (archivo no guardado)'):(i.note||'').slice(0,140));
-  return `<div class="it"><div class="ico">${c[0]}</div><div class="bd"><b>${esc(i.title||sub||'Sin título')}</b>${i.title&&sub?`<small class="pv">${esc(sub)}${(i.note||'').length>140&&!i.url&&i.type!=='file'?'… <u>ver todo</u>':''}</small>`:''}${!i.url&&i.type!=='file'&&(i.note||'').length>140?`<small class="fl" hidden style="white-space:pre-wrap;word-break:normal">${esc(i.note)}</small>`:''}${i.type==='link'&&i.note?`<small>${esc(i.note)}</small>`:''}${(i.tags||[]).length?`<small>${i.tags.map(g=>'#'+esc(g)).join(' ')}</small>`:''}</div><div class="ac">${i.url?`<a class="mini" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Abrir</a>`:''}${i.hasFile?`<button class="mini op" data-id="${esc(i.id)}">Abrir</button>`:''}<button class="mini s cp" data-id="${esc(i.id)}">Copiar</button><button class="mini s dl" data-id="${esc(i.id)}">Borrar</button></div></div>`}).join(''):'<p class="mut">Nada por aquí todavía. Toca + o comparte algo desde otra app.</p>'}
+  return `<div class="it">${thumb(i)}<div class="bd"><b>${esc(i.title||sub||'Sin título')}</b>${i.title&&sub?`<small class="pv">${esc(sub)}${(i.note||'').length>140&&!i.url&&i.type!=='file'?'… <u>ver todo</u>':''}</small>`:''}${!i.url&&i.type!=='file'&&(i.note||'').length>140?`<small class="fl" hidden style="white-space:pre-wrap;word-break:normal">${esc(i.note)}</small>`:''}${i.type==='link'&&i.note?`<small>${esc(i.note)}</small>`:''}${(i.tags||[]).length?`<small>${i.tags.map(g=>'#'+esc(g)).join(' ')}</small>`:''}</div><div class="ac">${i.url?`<a class="mini" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Abrir</a>`:''}${i.hasFile?`<button class="mini op" data-id="${esc(i.id)}">Abrir</button>`:''}<button class="mini s ed" data-id="${esc(i.id)}">Editar</button><button class="mini s cp" data-id="${esc(i.id)}">Copiar</button><button class="mini s dl" data-id="${esc(i.id)}">Borrar</button></div></div>`}).join(''):'<p class="mut">Nada por aquí todavía. Toca + o comparte algo desde otra app.</p>'}
 function render(){
   document.querySelectorAll('.zb').forEach(n=>n.remove());
   const hs=hitIds?new Set(hitIds.map(i=>i.id)):null;
   $('stage').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,c])=>`<button class="zb ${hs&&items.some(i=>cat(i)===k&&hs.has(i.id))?'hit':''}" data-k="${k}" aria-label="${c[1]}" style="left:${c[2]}%;top:${c[3]}%;width:${c[4]}%;height:${c[5]}%"></button>`).join(''));
   document.querySelectorAll('.zb').forEach(b=>b.onclick=()=>{view=b.dataset.k;render()});
-  $('clr').hidden=!q;document.body.classList.toggle('open',!!view);$('sheet').classList.toggle('tall',view==='add'||view==='cfg');
+  $('clr').hidden=!q;document.body.classList.toggle('open',!!view);$('sheet').classList.toggle('tall',view==='add'||view==='cfg'||view==='edit');
   if(!view){built=null;return}
-  if(view==='add'||view==='cfg'){if(built!==view){built=view;view==='add'?buildAdd():buildCfg()}return}
+  if(view==='add'||view==='cfg'||view==='edit'){if(built!==view+(editId||'')){built=view+(editId||'');view==='add'?buildAdd():view==='cfg'?buildCfg():buildEdit()}return}
   built=null;const sb=$('sb');let l,t;
   if(view==='search'){l=res||[];t='Resultados ('+l.length+')'}else{l=items.filter(i=>cat(i)===view).sort((a,b)=>b.created-a.created);t=C[view][0]+' '+C[view][1]+' ('+l.length+')'}
   $('st').textContent=t;sb.innerHTML=(view==='search'&&aiMsg?`<p class="mut">✨ ${esc(aiMsg)}</p>`:'')+list(l);
   sb.querySelectorAll('.bd').forEach(b=>b.onclick=()=>{const f=b.querySelector('.fl');if(!f)return;const p=b.querySelector('.pv');f.hidden=!f.hidden;if(p)p.hidden=!f.hidden});
-  sb.querySelectorAll('.cp').forEach(b=>b.onclick=async()=>{const i=items.find(x=>x.id===b.dataset.id),s=i.note||i.url||i.title||'';try{await navigator.clipboard.writeText(s)}catch(e){}toast('Copiado')});
+  loadThumbs();sb.querySelectorAll('.ed').forEach(b=>b.onclick=()=>{editId=b.dataset.id;view='edit';render()});sb.querySelectorAll('.cp').forEach(b=>b.onclick=async()=>{const i=items.find(x=>x.id===b.dataset.id),s=i.note||i.url||i.title||'';try{await navigator.clipboard.writeText(s)}catch(e){}toast('Copiado')});
   sb.querySelectorAll('.dl').forEach(b=>b.onclick=async()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro?';b.style.background='#c0392b';b.style.color='#fff';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Borrar';b.style.background='';b.style.color=''}},3000);return}try{await delI(b.dataset.id);items=items.filter(x=>x.id!==b.dataset.id);if(res)res=res.filter(x=>x.id!==b.dataset.id);render();toast('Borrado')}catch(e){toast('No se pudo borrar')}});
   sb.querySelectorAll('.op').forEach(b=>b.onclick=async()=>{const f=await getF(b.dataset.id);if(!f){toast('El archivo ya no está guardado');return}if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(f);window.open(blobUrl,'_blank')});
 }
@@ -134,17 +140,21 @@ function buildAdd(){$('st').textContent='Añadir a la biblioteca';const fl=pend?
         if(keep)await putF(id,f);await saveItem(it);enrich(it,f)}
       pend=null;built=null;buildAdd();$('fmsg').textContent='Guardado ✓'}catch(e){$('fmsg').textContent='Error: '+(e.message||'no se pudo guardar')}
     $('fsv').disabled=false}}
+function buildEdit(){const i=items.find(x=>x.id===editId);if(!i){view=null;render();return}$('st').textContent='Editar';
+  $('sb').innerHTML=`<label class="mut">Título</label><input class="f" id="et" value="${esc(i.title||'')}">${i.url?`<label class="mut">Enlace</label><input class="f" id="eu" value="${esc(i.url)}">`:''}<label class="mut">Nota o texto</label><textarea class="f" id="en">${esc(i.note||'')}</textarea><label class="mut">Etiquetas separadas por comas</label><input class="f" id="eg" value="${esc((i.tags||[]).join(', '))}"><label class="mut">Categoría</label><select class="f" id="ec"><option value="">Automática</option>${Object.entries(C).map(([k,c])=>`<option value="${k}" ${i.cat===k?'selected':''}>${c[0]} ${c[1]}</option>`).join('')}</select><div class="row"><button class="mini" id="esv" style="padding:10px 22px;font-size:15px">Guardar cambios</button><span class="mut" id="emsg"></span></div>`;
+  $('esv').onclick=async()=>{i.title=$('et').value.trim();i.note=$('en').value;i.tags=$('eg').value.split(',').map(x=>x.trim().replace(/^#/,'')).filter(Boolean);i.cat=$('ec').value;const eu=$('eu');if(eu&&isUrl(eu.value.trim()))i.url=eu.value.trim();delete i.vec;delete i.vh;await saveItem(i);$('emsg').textContent='Guardado ✓';toast('Cambios guardados');indexAll()}}
 function buildCfg(){$('st').textContent='Ajustes';
   $('sb').innerHTML=`<label class="r"><input type="checkbox" id="c1" ${cfg.smart?'checked':''}> Búsqueda inteligente en el móvil</label><p class="mut">Entiende el significado de lo que buscas. Descarga un modelo una sola vez (más de 100 MB) y después funciona sin internet.</p>
   <label class="r"><input type="checkbox" id="c2" ${cfg.ocr?'checked':''}> Leer el texto de las imágenes (OCR)</label>
   <p class="mut"><b>IA externa (opcional): Gemini.</b> Describe imágenes, PDF y vídeos pequeños y activa ✨. Lo que describa se envía a Google.</p>
   <input class="f" id="ck" type="password" placeholder="Clave de Gemini (se guarda solo en este móvil)" value="${esc(cfg.key)}"><input class="f" id="cm" value="${esc(cfg.model)}" placeholder="Modelo">
-  <div class="row"><button class="mini" id="ex">Exportar JSON</button><label class="mini s">Importar JSON<input type="file" id="imp" accept=".json,application/json" hidden></label></div><p class="mut">La copia incluye títulos, enlaces, notas y textos leídos, pero no los archivos guardados.</p>`;
+  <div class="row"><button class="mini" id="ex">Exportar copia completa</button><label class="mini s">Importar JSON<input type="file" id="imp" accept=".json,application/json" hidden></label></div><p class="mut">La copia completa incluye títulos, enlaces, notas, textos leídos y también los archivos guardados en este móvil. Guárdala en un sitio seguro.</p><p class="mut" id="sto"></p>`;
   $('c1').onchange=e=>{cfg.smart=e.target.checked;saveCfg();if(cfg.smart)indexAll()};$('c2').onchange=e=>{cfg.ocr=e.target.checked;saveCfg()};
   $('ck').onchange=e=>{cfg.key=e.target.value.trim();saveCfg()};$('cm').onchange=e=>{cfg.model=e.target.value.trim()||'gemini-2.5-flash';saveCfg()};
-  $('ex').onclick=()=>{const d=items.map(({vec,vh,...r})=>({...r,hasFile:false}));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='mi-biblioteca.json';a.click()};
+  $('ex').onclick=async()=>{toast('Preparando la copia…');const d=[];for(const i of items){const {vec,vh,...r}=i;if(i.hasFile){try{const f=await getF(i.id);if(f)r.fileData=await b64(f)}catch(e){}}d.push(r)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'mi-biblioteca',version:2,items:d})],{type:'application/json'}));a.download='mi-biblioteca-copia.json';a.click();toast('Copia descargada')};
+  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('sto');if(el&&e.usage!=null)el.textContent='Espacio usado por la app: '+(e.usage/1048576).toFixed(1)+' MB'}).catch(()=>{});
   $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let a=JSON.parse(await f.text());if(!Array.isArray(a))a=a.items;if(!Array.isArray(a))throw 0;
-    let n=0;for(const x of a){if(!x||typeof x!=='object')continue;await saveItem({...x,id:x.id||gid(),created:x.created||Date.now(),hasFile:false});n++}toast(n+' elementos importados');indexAll()}catch(err){toast('Archivo no válido')}e.target.value=''}}
+    let n=0;for(const x of a){if(!x||typeof x!=='object')continue;const {fileData,...r}=x;const it={...r,id:x.id||gid(),created:x.created||Date.now(),hasFile:false};if(fileData){try{const bin=atob(fileData),bytes=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);await putF(it.id,new Blob([bytes],{type:x.mime||'application/octet-stream'}));it.hasFile=true}catch(e){}}await saveItem(it);n++}toast(n+' elementos importados');indexAll()}catch(err){toast('Archivo no válido')}e.target.value=''}}
 const closeS=()=>{view=null;render()};
 $('x').onclick=closeS;$('back').onclick=closeS;$('fab').onclick=()=>{view='add';render()};$('cfgb').onclick=()=>{view='cfg';render()};
 let dbn;$('q').oninput=e=>{q=e.target.value;aiMsg='';clearTimeout(dbn);if(!q.trim()){hitIds=null;res=null;view=null;render();return}
@@ -162,7 +172,7 @@ async function readShare(){try{const c=await caches.open('share'),m=await c.matc
   let text=mt.url||'';if(!text){const u=(mt.text||'').match(/https?:\/\/\S+/);text=u?u[0]:(mt.text||'')}
   return{title:mt.title,text,files}}catch(e){return null}}
 (async()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   fit();render();
   try{items=await tx('items','readonly',s=>s.getAll())||[]}catch(e){items=[]}
   if(new URLSearchParams(location.search).has('share')){history.replaceState(null,'',location.pathname);const p=await readShare();if(p){pend=p;view='add'}}
