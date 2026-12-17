@@ -46,8 +46,9 @@ textarea.f{min-height:90px;resize:vertical}
 <script>
 const $=id=>document.getElementById(id);
 const C={video:['🎬','Vídeos',6,10,32,14],text:['📝','Textos',3,38,35,34],music:['🎵','Música',62,47,36,18],web:['🌐','Webs',40,68,22,15]};
-let items=[],editId=null;const thumbUrls={};let cfg={smart:false,key:'',model:'gemini-2.5-flash',ocr:true},view=null,built=null,q='',res=null,hitIds=null,aiMsg='',pend=null,blobUrl=null;
+let items=[],editId=null;const thumbUrls={};let cfg={smart:false,key:'',model:'gemini-3.5-flash-lite',ocr:true},view=null,built=null,q='',res=null,hitIds=null,aiMsg='',pend=null,blobUrl=null;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bib_cfg')||'{}'))}catch(e){}
+if(cfg.model==='gemini-2.5-flash')cfg.model='gemini-3.5-flash-lite';
 const saveCfg=()=>{try{localStorage.setItem('bib_cfg',JSON.stringify(cfg))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const gid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -151,7 +152,7 @@ function buildCfg(){$('st').textContent='Ajustes';
   <input class="f" id="ck" type="password" placeholder="Clave de Gemini (se guarda solo en este móvil)" value="${esc(cfg.key)}"><input class="f" id="cm" value="${esc(cfg.model)}" placeholder="Modelo">
   <div class="row"><button class="mini" id="ex">Exportar copia completa</button><label class="mini s">Importar JSON<input type="file" id="imp" accept=".json,application/json" hidden></label></div><p class="mut">La copia completa incluye títulos, enlaces, notas, textos leídos y también los archivos guardados en este móvil. Guárdala en un sitio seguro.</p><p class="mut" id="sto"></p>`;
   $('c1').onchange=e=>{cfg.smart=e.target.checked;saveCfg();if(cfg.smart)indexAll()};$('c2').onchange=e=>{cfg.ocr=e.target.checked;saveCfg()};
-  $('ck').oninput=e=>{cfg.key=e.target.value.trim();saveCfg()};$('cm').onchange=e=>{cfg.model=e.target.value.trim()||'gemini-2.5-flash';saveCfg()};
+  $('ck').oninput=e=>{cfg.key=e.target.value.trim();saveCfg()};$('cm').onchange=e=>{cfg.model=e.target.value.trim()||'gemini-3.5-flash-lite';saveCfg()};
   $('ex').onclick=async()=>{toast('Preparando la copia…');const d=[];for(const i of items){const {vec,vh,...r}=i;if(i.hasFile){try{const f=await getF(i.id);if(f)r.fileData=await b64(f)}catch(e){}}d.push(r)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'mi-biblioteca',version:2,items:d})],{type:'application/json'}));a.download='mi-biblioteca-copia.json';a.click();toast('Copia descargada')};
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('sto');if(el&&e.usage!=null)el.textContent='Espacio usado por la app: '+(e.usage/1048576).toFixed(1)+' MB'}).catch(()=>{});
   $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let a=JSON.parse(await f.text());if(!Array.isArray(a))a=a.items;if(!Array.isArray(a))throw 0;
