@@ -74,8 +74,8 @@ async function meta(u){let v=u;const m=u.match(/youtube\.com\/shorts\/([\w-]{6,}
   for(const ep of['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){if(ep.includes('youtube')&&!/youtu\.?be/.test(v))continue;
     try{const r=await fetch(ep+encodeURIComponent(v));if(!r.ok)continue;const j=await r.json();if(j.title)return{title:j.title,author:j.author_name||''}}catch(e){}}return null}
 async function gem(parts,json){if(!cfg.key)throw new Error('Sin clave');
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model)+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],...(json?{generationConfig:{responseMimeType:'application/json'}}:{})})});
-  if(!r.ok)throw new Error('Gemini '+r.status);const j=await r.json();return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key},body:JSON.stringify({contents:[{parts}],...(json?{generationConfig:{responseMimeType:'application/json'}}:{})})});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error('Gemini '+r.status+(j?.error?.message?': '+j.error.message:''));return(j?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}
 // ---- IA en el móvil (opcional)
 let emb=null,embP=null,idx=false;
 const getEmb=()=>embP||(embP=(async()=>{const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');env.allowLocalModels=false;emb=await pipeline('feature-extraction','Xenova/multilingual-e5-small');return emb})());
@@ -151,7 +151,7 @@ function buildCfg(){$('st').textContent='Ajustes';
   <input class="f" id="ck" type="password" placeholder="Clave de Gemini (se guarda solo en este móvil)" value="${esc(cfg.key)}"><input class="f" id="cm" value="${esc(cfg.model)}" placeholder="Modelo">
   <div class="row"><button class="mini" id="ex">Exportar copia completa</button><label class="mini s">Importar JSON<input type="file" id="imp" accept=".json,application/json" hidden></label></div><p class="mut">La copia completa incluye títulos, enlaces, notas, textos leídos y también los archivos guardados en este móvil. Guárdala en un sitio seguro.</p><p class="mut" id="sto"></p>`;
   $('c1').onchange=e=>{cfg.smart=e.target.checked;saveCfg();if(cfg.smart)indexAll()};$('c2').onchange=e=>{cfg.ocr=e.target.checked;saveCfg()};
-  $('ck').onchange=e=>{cfg.key=e.target.value.trim();saveCfg()};$('cm').onchange=e=>{cfg.model=e.target.value.trim()||'gemini-2.5-flash';saveCfg()};
+  $('ck').oninput=e=>{cfg.key=e.target.value.trim();saveCfg()};$('cm').onchange=e=>{cfg.model=e.target.value.trim()||'gemini-2.5-flash';saveCfg()};
   $('ex').onclick=async()=>{toast('Preparando la copia…');const d=[];for(const i of items){const {vec,vh,...r}=i;if(i.hasFile){try{const f=await getF(i.id);if(f)r.fileData=await b64(f)}catch(e){}}d.push(r)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'mi-biblioteca',version:2,items:d})],{type:'application/json'}));a.download='mi-biblioteca-copia.json';a.click();toast('Copia descargada')};
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('sto');if(el&&e.usage!=null)el.textContent='Espacio usado por la app: '+(e.usage/1048576).toFixed(1)+' MB'}).catch(()=>{});
   $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let a=JSON.parse(await f.text());if(!Array.isArray(a))a=a.items;if(!Array.isArray(a))throw 0;
@@ -163,7 +163,7 @@ let dbn;$('q').oninput=e=>{q=e.target.value;aiMsg='';clearTimeout(dbn);if(!q.tri
 $('clr').onclick=()=>{q='';$('q').value='';hitIds=null;res=null;view=null;render()};
 $('ai').onclick=async()=>{const s=q.trim();if(!s){toast('Escribe qué buscas');return}if(!cfg.key){toast('Añade tu clave de Gemini en ⚙️ para usar ✨');return}if(!items.length){toast('Todavía no has guardado nada');return}toast('Preguntando…');
   try{const t=await gem([{text:'Eres el buscador de la biblioteca personal del usuario. Elementos (JSON):\n'+JSON.stringify(items.map(i=>({id:i.id,titulo:i.title,enlace:i.url,nota:(i.note||'').slice(0,200),etiquetas:(i.tags||[]).join(', '),contenido:(i.content||'').slice(0,300)})))+'\n\nPregunta: '+s+'\n\nResponde SOLO con JSON {"ids":[ids relevantes, mejor primero],"respuesta":"frase breve en español"}. Solo ids existentes.'}],true);
-    const j=JSON.parse(t);res=(j.ids||[]).map(id=>items.find(i=>i.id===id)).filter(Boolean);hitIds=res;aiMsg=j.respuesta||'';view='search';render()}catch(e){toast('La IA no responde ahora; uso la búsqueda normal')}};
+    const j=JSON.parse(t.replace(/```json|```/g,'').trim());res=(j.ids||[]).map(id=>items.find(i=>i.id===id)).filter(Boolean);hitIds=res;aiMsg=j.respuesta||'';view='search';render()}catch(e){toast('La IA no responde: '+(e.message||'error')+' — uso la búsqueda normal')}};
 (()=>{let y0=null;const h=$('sh');h.onpointerdown=e=>{y0=e.clientY;h.setPointerCapture(e.pointerId)};
   h.onpointermove=e=>{if(y0!==null&&e.clientY-y0>0)$('sheet').style.transform='translateY('+(e.clientY-y0)+'px)'};
   h.onpointerup=e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;$('sheet').style.transform='';if(d>80)closeS()};h.onpointercancel=()=>{y0=null;$('sheet').style.transform=''}})();
